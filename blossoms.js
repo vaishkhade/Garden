@@ -195,7 +195,9 @@ function build(f,lo){B.lo=!!lo;B.xlo=lo===2;B.mid=f.petals>8;B.p=[];B.c=[];B.a=[
   else{for(let i=0;i<(B.lo?4:7);i++){const t=i/6;bell(S*(.5+2.4*t),-S*(1.0+2.6*t*t)+S*.2,0,0,S*(1.5-.4*t),1.3);}}}
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute(B.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(B.c,3));
- g.setAttribute('aPart',new THREE.Float32BufferAttribute(B.a,1));g.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2));g.setIndex(B.i);g.computeVertexNormals();g.computeBoundingSphere();return g;}
+ g.setAttribute('aPart',new THREE.Float32BufferAttribute(B.a,1));g.setAttribute('uv',new THREE.Float32BufferAttribute(B.u,2));g.setIndex(B.i);g.computeVertexNormals();
+ if(B.xlo)g.scale(1.6,1.6,1.6);   // far impostor: slightly larger so colour reads from a distance
+ g.computeBoundingSphere();return g;}
 G.buildFlower=build;
 
 // ---------- plant material: PBR + wind + backlit translucency + glow/rim

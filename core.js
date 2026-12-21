@@ -152,7 +152,7 @@ vec3 bumpN(vec3 p,vec3 n,float h){vec3 dpx=dFdx(p),dpy=dFdy(p);float dhx=dFdx(h)
 const TL=new THREE.TextureLoader();
 G.tex=(url,srgb,rep)=>{const t=TL.load(url);if(srgb)t.encoding=THREE.sRGBEncoding;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;}t.anisotropy=G.anis;return t;};
 G.grassTex=G.tex('grass.jpg',true,true);
-G.carpet=(()=>{const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');x.clearRect(0,0,1024,1024);
+G.carpet=(()=>{const N=G.MOBILE?1024:2048,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.clearRect(0,0,N,N);
  const t=new THREE.CanvasTexture(c);t.anisotropy=G.anis;return{c,x,t,W:80};})();
 
 // ---------- terrain

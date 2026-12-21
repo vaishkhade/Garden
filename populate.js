@@ -30,13 +30,13 @@ const HT={tulip:.48,rose:.7,daisy:.28,poppy:.55,cosmos:.85,marigold:.38,peony:.7
 const FH=f=>HT[f.id]||f.h;
 const spacing=f=>f.shape==='model'?(f.id==='agapanthus'?.55:f.id==='anemonehybrida'?.45:.38):f.shape==='spike'||f.shape==='bell'?.3:f.shape==='cluster'?.5:Math.min(.45,Math.max(.155,f.size*HS(f)*2.8));
 // ---------- carpet painter (soil + flower colour seen from afar)
-const CP=G.carpet,cx=CP.x,px=v=>(v+40)/80*1024;
+const CP=G.carpet,cx=CP.x,CN=CP.c.width,PPM=CN/80,px=v=>(v+40)*PPM;
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
 // ---------- sample the beds on a jittered grid
 const step=G.MOBILE?.26:.2,stems=[],bushes=[[],[],[]],clumps=[];
 cx.fillStyle='#000';
 for(let gx=-GX;gx<GX;gx+=step)for(let gz=GZ0;gz<GZ1;gz+=step){const x=gx+R()*step,z=gz+R()*step;if(!bedOK(x,z)||nearTrunk(x,z,1.1))continue;
- cx.fillRect(px(x)-2,px(z)-2,4,4);
+ cx.fillRect(px(x)-step*PPM*.7,px(z)-step*PPM*.7,step*PPM*1.4,step*PPM*1.4);
  let sp,ci;
  if(x<-10&&z>24){sp=tul;ci=((Math.floor((x*.55+z*.85+(G.vnoise(x*.4,z*.4)-.5)*1.6)/2.3)%5)+5)%5;}
  else{let b=null,bd=1e9;for(const s of seeds){const d=Math.hypot(s.x-x,s.z-z)*(1+(G.vnoise(x*.32+s.k,z*.32-s.k)-.5)*.7);if(d<bd){bd=d;b=s;}}sp=b.sp;ci=b.ci;}
@@ -57,10 +57,10 @@ for(let i=0;i<70;i++){const a=R()*PI*2,rr=Math.sqrt(R())*(G.POND.r-1.2),x=G.POND
 lib.forEach((f,si)=>{if(f.big&&bigModels[f.id])bigModels[f.id].forEach(([x,z])=>place[si].push({x,z,ci:0,s:.9+R()*.25}));});
 
 // ---------- paint the carpet with flower + foliage colour
-lib.forEach((f,si)=>{if(f.water||f.big)return;const rad=Math.max(1.8,(f.shape==='model'?.3:f.size*1.4*HS(f))/80*1024);
+lib.forEach((f,si)=>{if(f.water||f.big)return;const sp=spacing(f)*PPM/Math.sqrt(f.dens||1),rad=Math.max(sp*.7,(f.shape==='model'?.3:f.size*1.4*HS(f))*PPM);
  for(const p of place[si]){if(!inGarden(p.x,p.z))continue;const X=px(p.x),Z=px(p.z);
-  cx.fillStyle=`rgba(${40+R()*25|0},${70+R()*30|0},${25+R()*15|0},.95)`;cx.beginPath();cx.arc(X+(R()-.5)*2,Z+(R()-.5)*2,Math.max(rad*1.6,2.6),0,7);cx.fill();
-  cx.fillStyle=hex(f.colors[p.ci%f.colors.length]);cx.globalAlpha=.9;cx.beginPath();cx.arc(X,Z,rad,0,7);cx.fill();cx.globalAlpha=1;}});
+  cx.fillStyle=`rgba(${40+R()*25|0},${70+R()*30|0},${25+R()*15|0},.95)`;cx.beginPath();cx.arc(X+(R()-.5)*2,Z+(R()-.5)*2,Math.max(sp*.8,rad*1.2),0,7);cx.fill();
+  cx.fillStyle=hex(f.colors[p.ci%f.colors.length]);cx.globalAlpha=.92;cx.beginPath();cx.arc(X+(R()-.5)*sp*.3,Z+(R()-.5)*sp*.3,rad*(.85+R()*.3),0,7);cx.fill();cx.globalAlpha=1;}});
 CP.t.needsUpdate=true;
 
 // ---------- flower meshes (hi + far LOD)
