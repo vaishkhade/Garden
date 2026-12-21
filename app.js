@@ -143,6 +143,8 @@ const TLEN=tourCurve.getLength(),tl=new THREE.Vector3();let tourIn=0;G.tourAt=v=
 let tu=0;$('tour').onclick=e=>{st.tour=!st.tour;e.currentTarget.classList.toggle('on',st.tour);st.fly=null;hideHint();if(st.tour){tu=0;tourIn=0;}};
 // ---------- UI
 function hideHint(){$('hint').classList.add('gone');}
+{const r=$('res'),v=$('resv');let i=G.RES_STEPS.findIndex(s=>s[0]===G.RES);r.value=i;v.textContent=G.RES_STEPS[i][1];
+ r.addEventListener('input',()=>{const k=+r.value;v.textContent=G.RES_STEPS[k][1];G.setRes(G.RES_STEPS[k][0]);});}
 {const r=$('rd'),v=$('rdv');let i=G.RD_STEPS.findIndex(s=>s[0]===G.RD);if(i<0)i=3;r.value=i;v.textContent=G.RD_STEPS[i][1];
  r.addEventListener('input',()=>{const k=+r.value;G.RD=G.RD_STEPS[k][0];v.textContent=G.RD_STEPS[k][1];G.updateNight(0);try{localStorage.setItem('rd',k);}catch(_){}});}
 $('wind').addEventListener('input',e=>{U.uWind.value=+e.target.value;$('wv').textContent=(+e.target.value).toFixed(1)+'×';});
@@ -158,9 +160,11 @@ function updateAudio(t){if(!ac||$('snd').dataset.on!=='1')return;const d=Math.hy
 const clock=new THREE.Clock(),fwd=new THREE.Vector3(),right=new THREE.Vector3();
 // adaptive resolution: keep the frame rate smooth by trading pixels for speed
 let fpsT=0,fpsN=0,curPR=G.PR_MAX;
-function adapt(dt){fpsT+=dt;fpsN++;if(fpsT<1.2)return;const fps=fpsN/fpsT;fpsT=0;fpsN=0;let n=curPR;
- if(fps<42)n=Math.max(.5,curPR-(fps<28?.2:.1));else if(fps>56&&curPR<G.PR_MAX)n=Math.min(G.PR_MAX,curPR+.05);
- if(Math.abs(n-curPR)>.01){curPR=n;renderer.setPixelRatio(n);if(G.composer)G.composer.setPixelRatio(n),G.composer.setSize(innerWidth,innerHeight);}}
+function setPR(n){curPR=n;renderer.setPixelRatio(n);if(G.composer)G.composer.setPixelRatio(n),G.composer.setSize(innerWidth,innerHeight);}
+G.setRes=m=>{G.RES=m;G.PR_MAX=G.prFor(m);setPR(G.PR_MAX);try{localStorage.setItem('res',m);}catch(_){}};
+function adapt(dt){if(G.RES!=='auto')return;fpsT+=dt;fpsN++;if(fpsT<1.5)return;const fps=fpsN/fpsT;fpsT=0;fpsN=0;let n=curPR;
+ if(fps<34)n=Math.max(.8,curPR-.1);else if(fps>52&&curPR<G.PR_MAX)n=Math.min(G.PR_MAX,curPR+.1);
+ if(Math.abs(n-curPR)>.01)setPR(n);}
 function frame(){requestAnimationFrame(frame);const rdt=clock.getDelta();adapt(rdt);const dt=Math.min(rdt,.05),t=U.uTime.value+dt;U.uTime.value=t;G.updateNight(dt);
  if(st.fly){const f=st.fly;f.t+=dt/f.dur;const k=Math.min(f.t,1),e=k*k*(3-2*k);
   st.x=f.fx+(f.tx-f.fx)*e;st.y=f.fy+(f.ty-f.fy)*e;st.z=f.fz+(f.tz-f.fz)*e;

@@ -59,7 +59,9 @@ G.isCliff=(x,z)=>{const e=.5,hx=G.Hg(x+e,z)-G.Hg(x-e,z),hz=G.Hg(x,z+e)-G.Hg(x,z-
 
 // ---------- renderer / scene / camera
 G.renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-G.PR_MAX=Math.min(devicePixelRatio,G.MOBILE?1:1.25);G.renderer.setPixelRatio(G.PR_MAX);
+G.RES_STEPS=[['auto','Auto'],['high','High'],['max','Max']];G.RES='high';try{const s=localStorage.getItem('res');if(s&&G.RES_STEPS.some(r=>r[0]===s))G.RES=s;}catch(_){}
+G.prFor=m=>m==='max'?Math.min(devicePixelRatio,2):Math.min(devicePixelRatio,G.MOBILE?1.5:1.75);
+G.PR_MAX=G.prFor(G.RES);G.renderer.setPixelRatio(G.PR_MAX);
 G.renderer.setSize(innerWidth,innerHeight);
 G.renderer.outputEncoding=THREE.sRGBEncoding;
 G.renderer.toneMapping=THREE.ACESFilmicToneMapping;G.renderer.toneMappingExposure=.9;
@@ -119,7 +121,7 @@ G.updateNight=dt=>{const u=G.U.uNight,k=G.night.target;
  const n=u.value;
  hemi.color.lerpColors(cA.set(0xcfe0ff),cB.set(0x5d72b8),n);hemi.groundColor.lerpColors(cA.set(0x4b5a2c),cB.set(0x0d1420),n);hemi.intensity=.28+(.22-.28)*n;
  sun.color.lerpColors(cA.set(0xffeccc),cB.set(0x9db4ff),n);sun.intensity=2.6+(.42-2.6)*n;
- G.scene.fog.color.lerpColors(G.FOG_DAY,G.FOG_NIGHT,n);{const RD=G.RD||120,f=Math.min(RD,240-80*n);G.scene.fog.far=f;G.scene.fog.near=RD>=240?60-25*n:f*(RD>=70?.7:.45);G.U.uFogR.value.set(G.scene.fog.near,G.scene.fog.far);}
+ G.scene.fog.color.lerpColors(G.FOG_DAY,G.FOG_NIGHT,n);{const RD=G.RD||120,f=Math.min(RD,240-80*n);G.scene.fog.far=f;G.scene.fog.near=RD>=240?75-35*n:f*(RD>=70?.8:.45);G.U.uFogR.value.set(G.scene.fog.near,G.scene.fog.far);}
  {const h=G.haze;h.position.copy(G.camera.position);h.material.uniforms.uC.value.copy(G.scene.fog.color);h.material.uniforms.uK.value=Math.min(1,Math.max(0,(100-Math.min(G.RD||120,240-80*n))/76));h.visible=h.material.uniforms.uK.value>0;}
  const want=n>.5?G.envNight:G.envDay;if(G.scene.environment!==want)G.scene.environment=want;
  sky.visible=n<.999;G.renderer.toneMappingExposure=.9+.15*n;
