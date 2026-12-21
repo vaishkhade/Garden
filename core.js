@@ -1,6 +1,6 @@
 // CORE: renderer, physically based lighting, sky, terrain, pond (reflective), cliff + waterfall, LOD chunks
 const G = window.G = {};const PI=Math.PI,PI2=Math.PI*2;
-G.U = { uFall:{value:new THREE.Vector4(0,-21,6,-19)}, uTime:{value:0}, uWind:{value:1}, uNight:{value:0}, uSunV:{value:new THREE.Vector3(0,1,0)}, uSunC:{value:new THREE.Color(1,1,1)} };
+G.U = { uFogR:{value:new THREE.Vector2(45,240)}, uFall:{value:new THREE.Vector4(0,-21,6,-19)}, uTime:{value:0}, uWind:{value:1}, uNight:{value:0}, uSunV:{value:new THREE.Vector3(0,1,0)}, uSunC:{value:new THREE.Color(1,1,1)} };
 G.MOBILE = matchMedia('(pointer:coarse)').matches;
 G.POND = {x:0, z:-12, r:8.2}; G.WL = -0.5;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -89,6 +89,12 @@ const nightMat=fixed=>new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:f
   ${fixed?'gl_FragColor.rgb*=2.2;\n#include <encodings_fragment>':''}
   }`});
 const nightDome=new THREE.Mesh(new THREE.SphereGeometry(200,48,24),nightMat(false));nightDome.renderOrder=-2;nightDome.frustumCulled=false;G.scene.add(nightDome);
+// horizon haze: blends the sky into the fog colour when the render distance is short (Minecraft-style)
+G.haze=new THREE.Mesh(new THREE.SphereGeometry(180,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:true,transparent:true,fog:false,
+ uniforms:{uC:{value:new THREE.Color()},uK:{value:0}},
+ vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec3 vP;uniform vec3 uC;uniform float uK;void main(){float y=normalize(vP).y;gl_FragColor=vec4(uC,uK*(1.-smoothstep(-.02,.06+.4*uK,y)));}'}));
+G.haze.renderOrder=-1;G.haze.frustumCulled=false;G.scene.add(G.haze);
 const pmrem=new THREE.PMREMGenerator(G.renderer);
 G.envDay=(()=>{const s=new THREE.Scene(),sk=new THREE.Sky();sk.scale.setScalar(420);sk.material.uniforms=sky.material.uniforms;s.add(sk);
  // warm ground bounce so plants are lit from below by grass, not by sky
@@ -105,13 +111,16 @@ sun.castShadow=true;{const s=sun.shadow,c=s.camera,E=52;c.left=-E;c.right=E;c.to
 G.sun=sun;G.hemi=hemi;
 G.refreshShadows=()=>{G._shadowPending=2;};
 G.night={target:0};
+G.RD_STEPS=[[24,'Tiny'],[40,'Short'],[70,'Normal'],[120,'Far'],[240,'Extreme']];
+try{G.RD=G.RD_STEPS[+localStorage.getItem('rd')]?.[0]}catch(_){}G.RD=G.RD||120;
 const cA=new THREE.Color(),cB=new THREE.Color();
 G.updateNight=dt=>{const u=G.U.uNight,k=G.night.target;
  if(u.value!==k){u.value+=Math.sign(k-u.value)*Math.min(Math.abs(k-u.value),dt*.8);}
  const n=u.value;
  hemi.color.lerpColors(cA.set(0xcfe0ff),cB.set(0x5d72b8),n);hemi.groundColor.lerpColors(cA.set(0x4b5a2c),cB.set(0x0d1420),n);hemi.intensity=.28+(.22-.28)*n;
  sun.color.lerpColors(cA.set(0xfff0dc),cB.set(0x9db4ff),n);sun.intensity=2.5+(.42-2.5)*n;
- G.scene.fog.color.lerpColors(G.FOG_DAY,G.FOG_NIGHT,n);G.scene.fog.near=45-15*n;G.scene.fog.far=240-80*n;
+ G.scene.fog.color.lerpColors(G.FOG_DAY,G.FOG_NIGHT,n);{const RD=G.RD||120,f=Math.min(RD,240-80*n);G.scene.fog.far=f;G.scene.fog.near=RD>=240?45-15*n:f*.45;G.U.uFogR.value.set(G.scene.fog.near,G.scene.fog.far);}
+ {const h=G.haze;h.position.copy(G.camera.position);h.material.uniforms.uC.value.copy(G.scene.fog.color);h.material.uniforms.uK.value=Math.min(1,Math.max(0,(150-Math.min(G.RD||120,240-80*n))/110));h.visible=h.material.uniforms.uK.value>0;}
  const want=n>.5?G.envNight:G.envDay;if(G.scene.environment!==want)G.scene.environment=want;
  sky.visible=n<.999;G.renderer.toneMappingExposure=.8+.25*n;
  G.U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity*.16);
@@ -326,9 +335,9 @@ G.carpet=(()=>{const c=document.createElement('canvas');c.width=c.height=1024;co
  // droplets + spray computed on the GPU from time (no CPU per frame)
  const mkPts=(n,vs,size,op)=>{const sd=new Float32Array(n*4),p=new Float32Array(n*3);for(let i=0;i<n*4;i++)sd[i]=R();
   const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.BufferAttribute(p,3));gg.setAttribute('aSeed',new THREE.BufferAttribute(sd,4));
-  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uTime:G.U.uTime,uNight:G.U.uNight,uPx:{value:innerHeight},uA:{value:new THREE.Vector4(H0,fallH,z0,G.WL)},uB:{value:new THREE.Vector4(W0,W1,zAt(1),0)}},
-   vertexShader:`attribute vec4 aSeed;uniform float uTime,uPx;uniform vec4 uA,uB;varying float vA;${vs}
-    void main(){vec3 p;float al;sim(aSeed,p,al);vA=al;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(uPx*${size}/-mv.z,1.,40.);}`,
+  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uFogR:G.U.uFogR,uTime:G.U.uTime,uNight:G.U.uNight,uPx:{value:innerHeight},uA:{value:new THREE.Vector4(H0,fallH,z0,G.WL)},uB:{value:new THREE.Vector4(W0,W1,zAt(1),0)}},
+   vertexShader:`attribute vec4 aSeed;uniform float uTime,uPx;uniform vec4 uA,uB;uniform vec2 uFogR;varying float vA;${vs}
+    void main(){vec3 p;float al;sim(aSeed,p,al);vec4 mv=modelViewMatrix*vec4(p,1.);vA=al*(1.-smoothstep(uFogR.x,uFogR.y,-mv.z));gl_Position=projectionMatrix*mv;gl_PointSize=clamp(uPx*${size}/-mv.z,1.,40.);}`,
    fragmentShader:`uniform float uNight;varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,0.,d);gl_FragColor=vec4(vec3(.95,.97,1.)*mix(1.,.3,uNight),a*a*vA*${op});}`});
   const pts=new THREE.Points(gg,m);pts.frustumCulled=false;pts.renderOrder=3;G.scene.add(pts);addEventListener('resize',()=>m.uniforms.uPx.value=innerHeight);return pts;};
  // falling droplets: launched over the lip, parabolic fall
@@ -379,5 +388,5 @@ G.chunkify=function(meshes,cell,maxD,hmax,minD){cell=cell||12;maxD=maxD||200;hma
 const _fr=new THREE.Frustum(),_pm=new THREE.Matrix4(),_sp=new THREE.Sphere();
 G.updateCulling=function(cam,all){cam.updateMatrixWorld();_pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);_fr.setFromProjectionMatrix(_pm);
  const p=cam.position;for(const ch of G.chunks){let v;
-  if(all)v=ch.minD===0;else{const dc=p.distanceTo(ch.c);v=dc<ch.maxD&&dc>=ch.minD;if(v){_sp.center.copy(ch.c);_sp.radius=ch.r;v=_fr.intersectsSphere(_sp);}}
+  if(all)v=ch.minD===0;else{const dc=p.distanceTo(ch.c);v=dc<ch.maxD&&dc>=ch.minD&&dc-ch.r<(G.RD||120);if(v){_sp.center.copy(ch.c);_sp.radius=ch.r;v=_fr.intersectsSphere(_sp);}}
   if(v!==ch.vis){ch.vis=v;for(const m of ch.ms)m.visible=v;}}};

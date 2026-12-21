@@ -29,12 +29,12 @@ function updatePetals(dt,t){for(let i=0;i<NP;i++){const p=PS[i],w=windAt(p.x,p.z
  for(let i=0;i<n;i++){let x,z;do{x=(G.rnd()*2-1)*42;z=-24+G.rnd()*66;}while(G.inPond(x,z,-3)&&G.rnd()<.7);
   pos.set([x,Math.max(G.Hg(x,z),G.WL)+.25+G.rnd()*2.2,z],i*3);sd.set([G.rnd(),G.rnd(),G.rnd(),G.rnd()],i*4);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aSeed',new THREE.BufferAttribute(sd,4));
- const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:G.U.uTime,uNight:G.U.uNight,uPx:{value:innerHeight}},
-  vertexShader:`attribute vec4 aSeed;uniform float uTime,uPx;varying float vB;
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:G.U.uTime,uNight:G.U.uNight,uPx:{value:innerHeight},uFogR:G.U.uFogR},
+  vertexShader:`attribute vec4 aSeed;uniform float uTime,uPx;uniform vec2 uFogR;varying float vB;
    void main(){float t=uTime;vec3 p=position;float s=aSeed.x*6.28;
     p.x+=sin(t*.35+s)*1.6+sin(t*.9+aSeed.y*20.)*.4;p.z+=cos(t*.3+s*1.3)*1.6+cos(t*.8+aSeed.z*20.)*.4;p.y+=sin(t*.5+aSeed.w*9.)*.5;
     vB=pow(.5+.5*sin(t*(1.1+aSeed.y*1.6)+aSeed.w*60.),4.);
-    vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(uPx*.14*(.6+aSeed.z*.8)/-mv.z,3.,44.);}`,
+    vec4 mv=modelViewMatrix*vec4(p,1.);vB*=1.-smoothstep(uFogR.x,uFogR.y,-mv.z);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(uPx*.14*(.6+aSeed.z*.8)/-mv.z,3.,44.);}`,
   fragmentShader:`uniform float uNight;varying float vB;
    void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,0.,d);a=a*a;float core=smoothstep(.3,0.,d);
     vec3 c=mix(vec3(.7,1.,.25),vec3(1.,.97,.7),core);gl_FragColor=vec4(c*(a*.9+core),(a*.95+core*.6)*(.1+.9*vB)*uNight);}`});
@@ -52,11 +52,11 @@ function updatePetals(dt,t){for(let i=0;i<NP;i++){const p=PS[i],w=windAt(p.x,p.z
 (()=>{const mk=(n,big)=>{const pos=new Float32Array(n*3),sd=new Float32Array(n*4),cl=new Float32Array(n*3),pal=[[1,1,1],[1,.75,.9],[.7,.9,1],[1,.9,.6],[.85,.75,1]];
   for(let i=0;i<n;i++){const x=(G.rnd()*2-1)*40,z=-22+G.rnd()*62;pos.set([x,Math.max(G.Hg(x,z),G.WL)+.1+G.rnd()*(big?4:2.6),z],i*3);sd.set([G.rnd(),G.rnd(),G.rnd(),G.rnd()],i*4);cl.set(pal[Math.floor(G.rnd()*pal.length)],i*3);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aSeed',new THREE.BufferAttribute(sd,4));g.setAttribute('aCol',new THREE.BufferAttribute(cl,3));
-  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:U.uTime,uNight:U.uNight,uPx:{value:innerHeight}},
-   vertexShader:`attribute vec4 aSeed;attribute vec3 aCol;uniform float uTime,uPx;varying float vB;varying vec3 vC;
+  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:U.uTime,uNight:U.uNight,uPx:{value:innerHeight},uFogR:U.uFogR},
+   vertexShader:`attribute vec4 aSeed;attribute vec3 aCol;uniform float uTime,uPx;uniform vec2 uFogR;varying float vB;varying vec3 vC;
     void main(){vec3 p=position;float t=uTime;p.y+=mod(t*.12*(.3+aSeed.x)+aSeed.y*3.,3.)-1.5;p.x+=sin(t*.4+aSeed.z*30.)*.4;p.z+=cos(t*.35+aSeed.w*30.)*.4;
      vB=pow(.5+.5*sin(t*(2.+aSeed.y*5.)+aSeed.w*60.),${big?'2.':'3.'});vC=aCol;
-     vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(uPx*${big?'.09':'.05'}*(.5+aSeed.z)/-mv.z,1.,${big?'60.':'14.'});}`,
+     vec4 mv=modelViewMatrix*vec4(p,1.);vB*=1.-smoothstep(uFogR.x,uFogR.y,-mv.z);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(uPx*${big?'.09':'.05'}*(.5+aSeed.z)/-mv.z,1.,${big?'60.':'14.'});}`,
    fragmentShader:`uniform float uNight;varying float vB;varying vec3 vC;void main(){float d=length(gl_PointCoord-.5)*2.;float a=${big?'smoothstep(1.,.6,d)*.22':'pow(max(0.,1.-d),3.)*1.6'};
     gl_FragColor=vec4(vC*a*(.15+.85*vB)*uNight,1.);}`});
   const p=new THREE.Points(g,m);p.frustumCulled=false;p.renderOrder=6;scene.add(p);addEventListener('resize',()=>m.uniforms.uPx.value=innerHeight);};
@@ -143,6 +143,8 @@ const TLEN=tourCurve.getLength(),tl=new THREE.Vector3();let tourIn=0;G.tourAt=v=
 let tu=0;$('tour').onclick=e=>{st.tour=!st.tour;e.currentTarget.classList.toggle('on',st.tour);st.fly=null;hideHint();if(st.tour){tu=0;tourIn=0;}};
 // ---------- UI
 function hideHint(){$('hint').classList.add('gone');}
+{const r=$('rd'),v=$('rdv');let i=G.RD_STEPS.findIndex(s=>s[0]===G.RD);if(i<0)i=3;r.value=i;v.textContent=G.RD_STEPS[i][1];
+ r.addEventListener('input',()=>{const k=+r.value;G.RD=G.RD_STEPS[k][0];v.textContent=G.RD_STEPS[k][1];G.updateNight(0);try{localStorage.setItem('rd',k);}catch(_){}});}
 $('wind').addEventListener('input',e=>{U.uWind.value=+e.target.value;$('wv').textContent=(+e.target.value).toFixed(1)+'×';});
 // ambient sound (waterfall + breeze)
 let ac=null,wg=null,bg=null;$('snd').onclick=e=>{const b=e.currentTarget;
