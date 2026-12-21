@@ -206,7 +206,7 @@ G.plantMat=function(o){
  if(o.card)m.extensions={derivatives:true};
  if(o.bump){m.bumpMap=o.bump;m.bumpScale=o.bumpScale||.02;}
  if(o.env!=null)m.envMapIntensity=o.env;
- m.defines={MODE:o.mode|0,TRANS:(o.trans!=null?o.trans:.7).toFixed(3),TH:(o.th||1).toFixed(3),FLUT:(o.flutter||0).toFixed(3),RIMD:(o.rim!=null?o.rim:.18).toFixed(3),SAT:(o.sat||1.45).toFixed(3)};
+ m.defines={MODE:o.mode|0,TRANS:(o.trans!=null?o.trans:.7).toFixed(3),TH:(o.th||1).toFixed(3),FLUT:(o.flutter||0).toFixed(3),RIMD:(o.rim!=null?o.rim:.18).toFixed(3),SAT:(o.sat||1.8).toFixed(3)};
  if(o.part)m.defines.HAS_PART=1;if(o.card)m.defines.CARD=1;if(o.ng||o.glow)m.defines.NG=1;if(o.glowMap)m.defines.GMAP=1;m.defines.NGK=(o.ngk||1).toFixed(3);if(o.glow)m.defines.GLOW=1;if(o.noInstColor)m.defines.NOIC=1;
  m.onBeforeCompile=sh=>{sh.uniforms.uTime=G.U.uTime;sh.uniforms.uWind=G.U.uWind;sh.uniforms.uNight=G.U.uNight;sh.uniforms.uSunV=G.U.uSunV;sh.uniforms.uSunC=G.U.uSunC;if(o.glowMap)sh.uniforms.uGlowMap={value:o.glowMap};
   sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>

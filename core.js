@@ -62,12 +62,12 @@ G.renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-perform
 G.PR_MAX=Math.min(devicePixelRatio,G.MOBILE?1:1.25);G.renderer.setPixelRatio(G.PR_MAX);
 G.renderer.setSize(innerWidth,innerHeight);
 G.renderer.outputEncoding=THREE.sRGBEncoding;
-G.renderer.toneMapping=THREE.ACESFilmicToneMapping;G.renderer.toneMappingExposure=.8;
+G.renderer.toneMapping=THREE.ACESFilmicToneMapping;G.renderer.toneMappingExposure=.9;
 G.renderer.physicallyCorrectLights=false;
 G.renderer.shadowMap.enabled=true;G.renderer.shadowMap.type=THREE.PCFShadowMap;G.renderer.shadowMap.autoUpdate=false;
 document.getElementById('app').appendChild(G.renderer.domElement);
 G.scene=new THREE.Scene();
-G.FOG_DAY=new THREE.Color(0xc9d8de);G.FOG_NIGHT=new THREE.Color(0x0b1222);
+G.FOG_DAY=new THREE.Color(0xb8d2ea);G.FOG_NIGHT=new THREE.Color(0x0b1222);
 G.scene.fog=new THREE.Fog(G.FOG_DAY.clone(),45,240);
 G.camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.08,900);G.camera.rotation.order='YXZ';
 addEventListener('resize',()=>{G.camera.aspect=innerWidth/innerHeight;G.camera.updateProjectionMatrix();G.renderer.setSize(innerWidth,innerHeight);});
@@ -76,7 +76,7 @@ G.anis=Math.min(8,G.renderer.capabilities.getMaxAnisotropy());
 // ---------- sky (atmospheric scattering) + night dome + image based lighting
 G.sunDir=new THREE.Vector3(.74,.46,-.49).normalize();
 const sky=new THREE.Sky();sky.scale.setScalar(420);sky.renderOrder=-3;sky.material.depthWrite=false;
-{const u=sky.material.uniforms;u.turbidity.value=4.5;u.rayleigh.value=1.25;u.mieCoefficient.value=.0045;u.mieDirectionalG.value=.86;u.sunPosition.value.copy(G.sunDir);u.uExp.value=.72;}
+{const u=sky.material.uniforms;u.turbidity.value=2.4;u.rayleigh.value=2.1;u.mieCoefficient.value=.003;u.mieDirectionalG.value=.86;u.sunPosition.value.copy(G.sunDir);u.uExp.value=.72;}
 G.scene.add(sky);G.sky=sky;
 const nightMat=fixed=>new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,transparent:!fixed,fog:false,
  uniforms:{uNight:fixed?{value:1}:G.U.uNight,moon:{value:G.sunDir}},
@@ -106,23 +106,23 @@ G.envNight=(()=>{const s=new THREE.Scene();s.add(new THREE.Mesh(new THREE.Sphere
 G.scene.environment=G.envDay;
 
 const hemi=new THREE.HemisphereLight(0xcfe0ff,0x4b5a2c,.28);G.scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff0dc,2.5);sun.position.copy(G.sunDir).multiplyScalar(90);sun.target.position.set(0,0,4);G.scene.add(sun,sun.target);
+const sun=new THREE.DirectionalLight(0xffeccc,2.6);sun.position.copy(G.sunDir).multiplyScalar(90);sun.target.position.set(0,0,4);G.scene.add(sun,sun.target);
 sun.castShadow=true;{const s=sun.shadow,c=s.camera,E=52;c.left=-E;c.right=E;c.top=E;c.bottom=-E;c.near=10;c.far=230;s.mapSize.set(G.MOBILE?2048:4096,G.MOBILE?2048:4096);s.bias=-.00025;s.normalBias=.025;s.radius=2.5;}
 G.sun=sun;G.hemi=hemi;
 G.refreshShadows=()=>{G._shadowPending=2;};
 G.night={target:0};
 G.RD_STEPS=[[24,'Tiny'],[40,'Short'],[70,'Normal'],[120,'Far'],[240,'Extreme']];
-try{G.RD=G.RD_STEPS[+localStorage.getItem('rd')]?.[0]}catch(_){}G.RD=G.RD||120;
+try{const s=localStorage.getItem('rd');if(s!==null&&G.RD_STEPS[+s])G.RD=G.RD_STEPS[+s][0];}catch(_){}G.RD=G.RD||120;
 const cA=new THREE.Color(),cB=new THREE.Color();
 G.updateNight=dt=>{const u=G.U.uNight,k=G.night.target;
  if(u.value!==k){u.value+=Math.sign(k-u.value)*Math.min(Math.abs(k-u.value),dt*.8);}
  const n=u.value;
  hemi.color.lerpColors(cA.set(0xcfe0ff),cB.set(0x5d72b8),n);hemi.groundColor.lerpColors(cA.set(0x4b5a2c),cB.set(0x0d1420),n);hemi.intensity=.28+(.22-.28)*n;
- sun.color.lerpColors(cA.set(0xfff0dc),cB.set(0x9db4ff),n);sun.intensity=2.5+(.42-2.5)*n;
- G.scene.fog.color.lerpColors(G.FOG_DAY,G.FOG_NIGHT,n);{const RD=G.RD||120,f=Math.min(RD,240-80*n);G.scene.fog.far=f;G.scene.fog.near=RD>=240?45-15*n:f*.45;G.U.uFogR.value.set(G.scene.fog.near,G.scene.fog.far);}
- {const h=G.haze;h.position.copy(G.camera.position);h.material.uniforms.uC.value.copy(G.scene.fog.color);h.material.uniforms.uK.value=Math.min(1,Math.max(0,(150-Math.min(G.RD||120,240-80*n))/110));h.visible=h.material.uniforms.uK.value>0;}
+ sun.color.lerpColors(cA.set(0xffeccc),cB.set(0x9db4ff),n);sun.intensity=2.6+(.42-2.6)*n;
+ G.scene.fog.color.lerpColors(G.FOG_DAY,G.FOG_NIGHT,n);{const RD=G.RD||120,f=Math.min(RD,240-80*n);G.scene.fog.far=f;G.scene.fog.near=RD>=240?60-25*n:f*(RD>=70?.7:.45);G.U.uFogR.value.set(G.scene.fog.near,G.scene.fog.far);}
+ {const h=G.haze;h.position.copy(G.camera.position);h.material.uniforms.uC.value.copy(G.scene.fog.color);h.material.uniforms.uK.value=Math.min(1,Math.max(0,(100-Math.min(G.RD||120,240-80*n))/76));h.visible=h.material.uniforms.uK.value>0;}
  const want=n>.5?G.envNight:G.envDay;if(G.scene.environment!==want)G.scene.environment=want;
- sky.visible=n<.999;G.renderer.toneMappingExposure=.8+.25*n;
+ sky.visible=n<.999;G.renderer.toneMappingExposure=.9+.15*n;
  G.U.uSunC.value.copy(sun.color).multiplyScalar(sun.intensity*.16);
  if(G.water){const wu=G.water.material.uniforms;wu.sunColor.value.copy(sun.color).multiplyScalar(1-.85*n);}
  if(G.fireflies)G.fireflies.visible=n>.02;};
@@ -166,7 +166,7 @@ G.carpet=(()=>{const c=document.createElement('canvas');c.width=c.height=1024;co
    .replace('#include <map_fragment>',`
     vec2 gp=vWP.xz;
     vec3 g1=mapTexelToLinear(texture2D(map,gp/2.6)).rgb,g2=mapTexelToLinear(texture2D(map,gp/9.3+.37)).rgb;
-    vec3 col=mix(g1,g2,.4)*vec3(.55,.62,.42);
+    vec3 col=mix(g1,g2,.4)*vec3(.46,.7,.3);
     float mac=n2(gp*.05)*.6+n2(gp*.17)*.4;col*=mix(vec3(.78,.84,.62),vec3(1.12,1.1,.92),mac);
     col=mix(col,col*vec3(1.25,1.12,.7),smoothstep(.62,.8,n2(gp*.11+4.))*.5);
     gH=dot(g1,vec3(.3,.6,.1))*.06;
