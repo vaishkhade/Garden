@@ -205,8 +205,8 @@ G.plantMat=function(o){
  if(o.map&&o.alphaTest!==0)m.alphaToCoverage=true;
  if(o.card)m.extensions={derivatives:true};
  if(o.bump){m.bumpMap=o.bump;m.bumpScale=o.bumpScale||.02;}
- if(o.env!=null)m.envMapIntensity=o.env;
- m.defines={MODE:o.mode|0,TRANS:(o.trans!=null?o.trans:.7).toFixed(3),TH:(o.th||1).toFixed(3),FLUT:(o.flutter||0).toFixed(3),RIMD:(o.rim!=null?o.rim:.18).toFixed(3),SAT:(o.sat||1.8).toFixed(3)};
+ if(o.env!=null)m.envMapIntensity=o.env;else if(o.mode===1||o.card)m.envMapIntensity=.35;
+ m.defines={MODE:o.mode|0,TRANS:(o.trans!=null?o.trans:.7).toFixed(3),TH:(o.th||1).toFixed(3),FLUT:(o.flutter||0).toFixed(3),RIMD:(o.rim!=null?o.rim:.18).toFixed(3),SAT:(o.sat||(o.glow?1.8:o.mode===1||o.card?1.4:1)).toFixed(3)};
  if(o.part)m.defines.HAS_PART=1;if(o.card)m.defines.CARD=1;if(o.ng||o.glow)m.defines.NG=1;if(o.glowMap)m.defines.GMAP=1;m.defines.NGK=(o.ngk||1).toFixed(3);if(o.glow)m.defines.GLOW=1;if(o.noInstColor)m.defines.NOIC=1;
  m.onBeforeCompile=sh=>{sh.uniforms.uTime=G.U.uTime;sh.uniforms.uWind=G.U.uWind;sh.uniforms.uNight=G.U.uNight;sh.uniforms.uSunV=G.U.uSunV;sh.uniforms.uSunC=G.U.uSunC;if(o.glowMap)sh.uniforms.uGlowMap={value:o.glowMap};
   sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
@@ -264,10 +264,11 @@ G.plantMat=function(o){
     diffuseColor.a*=(1.+lod*.45)*mix(1.,smoothstep(.12,.42,abs(dot(fn,normalize(vViewPosition)))),smoothstep(3.,1.,lod));}
    #endif`)
   .replace('#include <color_fragment>',`#include <color_fragment>
-   #ifdef GLOW
    {float lu=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));diffuseColor.rgb=max(mix(vec3(lu),diffuseColor.rgb,SAT),0.);
-    if(!gl_FrontFacing)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lu)*1.1,.18);}
-   #endif`)
+   #ifdef GLOW
+    if(!gl_FrontFacing)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lu)*1.1,.18);
+   #endif
+   }`)
   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
    #ifdef GLOW
    totalEmissiveRadiance+=diffuseColor.rgb*.05;

@@ -4,7 +4,7 @@ const lib=FLOWER_LIBRARY,R=G.rnd,PI=Math.PI,H=G.Hg,LOD=G.MOBILE?8:10;
 G.gltfMat=(src,MH,cut)=>{const m=src.clone();const nm=src.name||'';let kind=/lea?f/i.test(nm)?(cut?1:2):/stem|bark|trunk/i.test(nm)?3:0;
  const own=!!src.map;if(own)kind=0;
  if(kind){m.map=kind===1?G.leafTex:kind===2?G.leafTexFull:G.whiteTex;}
- m.side=THREE.DoubleSide;m.alphaTest=own?.45:kind===1?.5:0;m.transparent=false;m.depthWrite=true;m.metalness=0;m.roughness=kind===3?.8:.55;
+ m.side=THREE.DoubleSide;m.alphaTest=own?.45:kind===1?.5:0;m.transparent=false;m.depthWrite=true;m.metalness=0;m.roughness=kind===3?.8:kind?.8:.55;if(kind===1||kind===2)m.envMapIntensity=.35;
  m.defines=Object.assign({},m.defines,{GLB:1,MODEL_H:MH.toFixed(4),LK:kind});
  m.onBeforeCompile=sh=>{sh.uniforms.uTime=G.U.uTime;sh.uniforms.uWind=G.U.uWind;sh.uniforms.uNight=G.U.uNight;sh.uniforms.uSunV=G.U.uSunV;sh.uniforms.uSunC=G.U.uSunC;
   sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
@@ -23,6 +23,9 @@ G.gltfMat=(src,MH,cut)=>{const m=src.clone();const nm=src.name||'';let kind=/lea
    float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+1.),f.x),f.y);}
    #endif`)
   .replace('#include <map_fragment>',`#include <map_fragment>
+   #if LK==1||LK==2
+   {float lu=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));diffuseColor.rgb=max(mix(vec3(lu),diffuseColor.rgb,1.35),0.);}
+   #endif
    #if LK==2
    diffuseColor.a=1.;
    #endif

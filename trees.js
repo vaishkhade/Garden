@@ -77,7 +77,7 @@ G.makeTree=function(o,seed){S=seed||7;const bp=[],bn=[],bu=[],bi=[],cp=[],cn=[],
 // ---------- place many instances of a template. list: [{x,z,s,rot,tint}]
 G.plantTrees=function(tpl,o,list,opts){if(!list.length)return null;const n=list.length,M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),P=new THREE.Vector3(),Sc=new THREE.Vector3();
  const bm=G.plantMat({mode:2,th:tpl.top,map:o.bark,bump:o.bark,bumpScale:.03,rough:.9,trans:0,alphaTest:0,env:.8});
- const lm=G.plantMat({mode:2,th:tpl.top,map:o.card,alphaTest:.45,rough:.7,trans:o.trans||.9,flutter:.03,glow:!!opts.glow,ngk:.3,rim:0,env:.9,card:true});
+ const lm=G.plantMat({mode:2,th:tpl.top,map:o.card,alphaTest:.45,rough:.82,trans:o.trans||.9,flutter:.03,glow:!!opts.glow,ngk:.3,rim:0,env:.35,card:true,sat:o.card===G.cardTex.blossom?1.15:1.45});
  const bark=new THREE.InstancedMesh(tpl.bark,bm,n),leaf=new THREE.InstancedMesh(tpl.leaves,lm,n);
  const sw=new Float32Array(n),gl=new Float32Array(n);
  list.forEach((t,i)=>{E.set((G.rnd()-.5)*.06,t.rot,(G.rnd()-.5)*.06);Q.setFromEuler(E);M.compose(P.set(t.x,G.Hg(t.x,t.z)-.1,t.z),Q,Sc.set(t.s,t.s,t.s));bark.setMatrixAt(i,M);leaf.setMatrixAt(i,M);

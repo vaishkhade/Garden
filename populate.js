@@ -91,7 +91,7 @@ lib.forEach((f,si)=>{const pl=place[si];G.counts[f.id]=pl.length;if(f.shape==='m
 const stemGeo=(rad,seg)=>{const g=new THREE.CylinderGeometry(.7,1,1,rad,seg,true);g.translate(0,.5,0);const p=g.attributes.position;
  for(let i=0;i<p.count;i++){const y=p.getY(i);p.setX(i,p.getX(i)+y*y*.9);}g.computeVertexNormals();return g;};
 (()=>{const n=stems.length,sw=new Float32Array(n);
- const mk=(g,lod)=>{const m=new THREE.InstancedMesh(g,G.plantMat({mode:1,rough:.55,trans:.5}),n);m.receiveShadow=true;m.userData.noReflect=true;return m;};
+ const mk=(g,lod)=>{const m=new THREE.InstancedMesh(g,G.plantMat({mode:1,rough:.7,trans:.5}),n);m.receiveShadow=true;m.userData.noReflect=true;return m;};
  const hi=mk(stemGeo(6,4)),lo=mk(stemGeo(3,1));
  stems.forEach((s,i)=>{E.set(0,R()*PI*2,0);Q.setFromEuler(E);M.compose(P.set(s[0],s[1]-.04,s[2]),Q,Sc.set(s[4],s[3]+.04,s[4]));hi.setMatrixAt(i,M);lo.setMatrixAt(i,M);
   const c=s[5]==='tulip'?srgb(.3,.46,.24):srgb(.2+R()*.08,.36+R()*.1,.12+R()*.05);hi.setColorAt(i,c);lo.setColorAt(i,c);sw[i]=s[3];});
@@ -121,7 +121,7 @@ const bushGeo=t=>{const L=leafGeo(t===2?4:3,t===2?.7:.5),pos=[],nor=[],uv=[],idx
   for(let i=0;i<cp.count;i++){pos.push(cp.getX(i),cp.getY(i),cp.getZ(i));nor.push(cn.getX(i),cn.getY(i),cn.getZ(i));uv.push(.5,.02);}for(const a of c.index.array)idx.push(st+a);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeBoundingSphere();return g;};
 bushes.forEach((list,t)=>{if(!list.length)return;const n=list.length,sw=new Float32Array(n),tex=t===2?G.strapTex:G.leafTex;
- const m=new THREE.InstancedMesh(bushGeo(t),G.plantMat({mode:1,map:tex,rough:.5,trans:.8}),n);m.castShadow=true;m.receiveShadow=true;m.customDepthMaterial=G.depthMat(tex);m.userData.noReflect=true;
+ const m=new THREE.InstancedMesh(bushGeo(t),G.plantMat({mode:1,map:tex,rough:.78,trans:.8}),n);m.castShadow=true;m.receiveShadow=true;m.customDepthMaterial=G.depthMat(tex);m.userData.noReflect=true;
  list.forEach((b,i)=>{E.set((R()-.5)*.15,b[4],(R()-.5)*.15);Q.setFromEuler(E);M.compose(P.set(b[0],b[1]-.02,b[2]),Q,Sc.set(b[3]*(.9+R()*.3),b[3],b[3]*(.9+R()*.3)));m.setMatrixAt(i,M);
   if(b[5])m.setColorAt(i,G.lin(b[5]).multiplyScalar(.9+R()*.2));else m.setColorAt(i,t===2?srgb(.24+R()*.06,.48+R()*.08,.14+R()*.05):srgb(.13+R()*.08,.38+R()*.12,.04+R()*.04));sw[i]=b[3]*.9;});
  m.geometry.setAttribute('aSway',new THREE.InstancedBufferAttribute(sw,1));G.chunkify([m],CELL,LOD,1,0);});
@@ -129,7 +129,7 @@ bushes.forEach((list,t)=>{if(!list.length)return;const n=list.length,sw=new Floa
 (()=>{const g=new THREE.BufferGeometry(),pos=[],uv=[];
  for(const a of [0,PI/2]){const c=Math.cos(a)*.5,s=Math.sin(a)*.5;pos.push(-c,0,-s,c,0,s,c,1,s,-c,0,-s,c,1,s,-c,1,-s);uv.push(0,0,1,0,1,1,0,0,1,1,0,1);}
  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();
- const n=clumps.length,sw=new Float32Array(n),m=new THREE.InstancedMesh(g,G.plantMat({mode:1,map:G.clumpTex,rough:.6,trans:.6}),n);m.receiveShadow=true;m.userData.noReflect=true;
+ const n=clumps.length,sw=new Float32Array(n),m=new THREE.InstancedMesh(g,G.plantMat({mode:1,map:G.clumpTex,rough:.8,trans:.6}),n);m.receiveShadow=true;m.userData.noReflect=true;
  clumps.forEach((c,i)=>{E.set(0,R()*PI,0);Q.setFromEuler(E);M.compose(P.set(c[0],c[1]-.02,c[2]),Q,Sc.set(c[3]*1.4,c[3],c[3]*1.4));m.setMatrixAt(i,M);m.setColorAt(i,srgb(.2+R()*.08,.36+R()*.12,.1+R()*.05));sw[i]=c[3];});
  g.setAttribute('aSway',new THREE.InstancedBufferAttribute(sw,1));G.chunkify([m],CELL,120,1,LOD);})();
 
@@ -146,12 +146,12 @@ bushes.forEach((list,t)=>{if(!list.length)return;const n=list.length,sw=new Floa
  for(let t=0;t<1500000&&pts.length<want;t++){const x=(R()*2-1)*(GX+1),z=GZ0-1+R()*(GZ1-GZ0+3);if(!inGarden(x,z))continue;const pd=G.pathDist(x,z);
   const lawn=(pd>G.PATHW*.95&&pd<G.PATHW+.62)||(shore(x,z)&&H(x,z)>G.WL+.08);if(!lawn||G.isCliff(x,z)||H(x,z)<G.WL+.06)continue;pts.push([x,z,1]);}
  for(let t=0;t<400000&&pts.length<want+want2;t++){const x=(R()*2-1)*62,z=-34+R()*98;if(G.streamMask(x,z)>.02||inGarden(x,z)||G.isCliff(x,z)||H(x,z)<G.WL+.06||G.pathDist(x,z)<G.PATHW)continue;pts.push([x,z,0]);}
- const n=pts.length,sw=new Float32Array(n),m=new THREE.InstancedMesh(g,G.plantMat({mode:1,rough:.85,trans:.28,env:.45}),n);m.receiveShadow=true;m.userData.noReflect=true;
+ const n=pts.length,sw=new Float32Array(n),m=new THREE.InstancedMesh(g,G.plantMat({mode:1,rough:.85,trans:.28,env:.3}),n);m.receiveShadow=true;m.userData.noReflect=true;
  pts.forEach((p,i)=>{const h=(.16+R()*.2)*(p[2]?1:1.25);E.set(0,R()*PI*2,0);Q.setFromEuler(E);M.compose(P.set(p[0],H(p[0],p[1])-.02,p[1]),Q,Sc.set(1+R()*.8,h,1+R()*.8));m.setMatrixAt(i,M);
   const dry=R()<.05;m.setColorAt(i,dry?srgb(.5,.5,.28):srgb(.16+R()*.1,.42+R()*.14,.04+R()*.05));sw[i]=h*1.5;});
  g.setAttribute('aSway',new THREE.InstancedBufferAttribute(sw,1));G.chunkify([m],CELL,G.MOBILE?14:20,.6,0);
  // reeds at the shore (tall, dark)
- if(reeds.length){const rm=new THREE.InstancedMesh(g,G.plantMat({mode:1,rough:.5,trans:.9}),reeds.length),rs=new Float32Array(reeds.length);rm.castShadow=true;rm.receiveShadow=true;
+ if(reeds.length){const rm=new THREE.InstancedMesh(g,G.plantMat({mode:1,rough:.75,trans:.9}),reeds.length),rs=new Float32Array(reeds.length);rm.castShadow=true;rm.receiveShadow=true;
   reeds.forEach((p,i)=>{const h=.7+R()*.8;E.set(0,R()*PI*2,0);Q.setFromEuler(E);M.compose(P.set(p[0],Math.max(H(p[0],p[1]),G.WL)-.05,p[1]),Q,Sc.set(1.3,h,1.3));rm.setMatrixAt(i,M);rm.setColorAt(i,srgb(.2+R()*.1,.36+R()*.1,.12));rs[i]=h;});
   rm.geometry=g.clone();rm.geometry.setAttribute('aSway',new THREE.InstancedBufferAttribute(rs,1));G.chunkify([rm],CELL,80,2,0);}})();
 
@@ -224,7 +224,7 @@ const rockGeo=(seed,det)=>{const g=new THREE.IcosahedronGeometry(1,det),p=g.attr
  const tp=[T({h:11,trunkR:.42,spread:.85,depth:3,kids:6,droop:.04,cardSize:1.45,cardsPer:10},5),T({h:12.5,trunkR:.45,spread:.8,depth:3,kids:5,droop:.06,cardSize:1.55,cardsPer:11},17),T({h:9.5,trunkR:.36,spread:.95,depth:3,kids:5,droop:.1,cardSize:1.35,cardsPer:10},29)];
  const ring=[];for(let t=0;t<6000&&ring.length<(G.MOBILE?70:120);t++){const x=(R()*2-1)*70,z=-46+R()*112;
   const out=Math.abs(x)>39.5||z>41||z<-27.5;if(!out||Math.max(Math.abs(x),Math.abs(z-8))>66)continue;if(Math.abs(x)<6&&z>38)continue;if(Math.abs(x)<7&&z<-23&&z>-38)continue;
-  if(ring.some(r=>Math.hypot(r.x-x,r.z-z)<5.2))continue;ring.push({x,z,s:.8+R()*.45,rot:R()*PI*2,tint:new THREE.Color().setHSL(.24+R()*.06,.55+R()*.2,.42+R()*.12)});}
+  if(ring.some(r=>Math.hypot(r.x-x,r.z-z)<5.2))continue;ring.push({x,z,s:.8+R()*.45,rot:R()*PI*2,tint:new THREE.Color().setHSL(.25+R()*.06,.6+R()*.2,.6+R()*.12)});}
  tp.forEach((tpl,k)=>G.plantTrees(tpl,{bark:G.barkTex.oak,card:k===1?G.cardTex.leaf2:G.cardTex.leaf,trans:.9},ring.filter((_,i)=>i%3===k),{sway:.3,cell:30}));})();
 
 // ---------- halo sprite for hover glow
