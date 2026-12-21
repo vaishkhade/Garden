@@ -134,8 +134,13 @@ function flyToSpecies(si){stopAuto();let best=null,bd=1e9;for(const f of G.flowe
  st.fly={t:0,dur:Math.min(2.8,.8+bd/40),fx:st.x,fy:st.y,fz:st.z,fyaw:st.yaw,fp:st.pitch,tx,ty,tz,tyaw:Math.atan2(-ex,-ez),tp:Math.atan2(ey,Math.hypot(ex,ez))};
  G.selected=best;showInfo(si,best);lp.classList.remove('show');}
 // ---------- auto tour
-const tourCurve=new THREE.CatmullRomCurve3([[0,2.2,46],[1,2,32],[-1.5,1.9,22],[-14,2.4,20.5],[-27,2.6,24],[-24,3.4,8],[-14,2.2,-2],[-8,1.9,-6],[0,2.0,-4.5],[9,2.1,-6],[13,2.4,-12],[8,3.4,-18],[0,4.2,-14],[-9,3,-16],[-14,2.2,-8],[-4,5,4],[14,4,10],[28,3,22],[16,2.2,20.5],[4,2,22],[0,4,36]].map(p=>new THREE.Vector3(...p)),true,'catmullrom',.4);
-let tu=0;$('tour').onclick=e=>{st.tour=!st.tour;e.currentTarget.classList.toggle('on',st.tour);st.fly=null;hideHint();if(st.tour){const y=tourCurve.getPointAt(tu);}};
+// auto cruise: slow high orbit over the whole garden, then descend and glide at flower height; each key = [camera xyz, look-at xyz]
+const TK=[[0,40,66,0,0,6],[-28,30,52,0,0,8],[-40,20,24,-6,0,10],[-30,8,40,-16,0,28],[-18,1.5,38,-16,.5,26],[-15,1.15,28,-10,.6,18],[-9,1.15,20,-10,.6,10],
+ [-13,1.15,11,-16,.6,2],[-15,1.2,2,-6,.6,-4],[-8,1.4,-3,0,1.5,-14],[0,1.6,-.5,0,3,-22],[8,1.4,-3,14,.6,6],[14,1.15,4,14,.6,14],[12,1.15,14,6,.6,24],
+ [6,1.15,26,-2,.6,34],[0,1.4,36,0,.8,46],[2,9,50,0,0,20],[3,24,62,0,0,10]];
+const tourCurve=new THREE.CatmullRomCurve3(TK.map(k=>new THREE.Vector3(k[0],k[1],k[2])),true,'centripetal'),lookCurve=new THREE.CatmullRomCurve3(TK.map(k=>new THREE.Vector3(k[3],k[4],k[5])),true,'centripetal');
+const TLEN=tourCurve.getLength(),tl=new THREE.Vector3();let tourIn=0;G.tourAt=v=>{tu=v;tourIn=1;st.tour=true;const q=tourCurve.getPointAt(v);st.x=q.x;st.y=Math.max(q.y,G.Hg(q.x,q.z)+1);st.z=q.z;};
+let tu=0;$('tour').onclick=e=>{st.tour=!st.tour;e.currentTarget.classList.toggle('on',st.tour);st.fly=null;hideHint();if(st.tour){tu=0;tourIn=0;}};
 // ---------- UI
 function hideHint(){$('hint').classList.add('gone');}
 $('wind').addEventListener('input',e=>{U.uWind.value=+e.target.value;$('wv').textContent=(+e.target.value).toFixed(1)+'×';});
@@ -153,8 +158,12 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
  if(st.fly){const f=st.fly;f.t+=dt/f.dur;const k=Math.min(f.t,1),e=k*k*(3-2*k);
   st.x=f.fx+(f.tx-f.fx)*e;st.y=f.fy+(f.ty-f.fy)*e;st.z=f.fz+(f.tz-f.fz)*e;
   let dy=f.tyaw-f.fyaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));st.yaw=f.fyaw+dy*e;st.pitch=f.fp+(f.tp-f.fp)*e;if(k>=1)st.fly=null;}
- else if(st.tour){tu=(tu+dt*5.2/tourCurve.getLength())%1;const p=tourCurve.getPointAt(tu),n=tourCurve.getPointAt((tu+.012)%1);
-  st.x=p.x;st.z=p.z;st.y=Math.max(p.y,G.Hg(p.x,p.z)+1.5);const ty=Math.atan2(-(n.x-p.x),-(n.z-p.z));let dy=ty-st.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));st.yaw+=dy*Math.min(1,dt*1.6);st.pitch+=(-.1-st.pitch)*Math.min(1,dt*1.2);}
+ else if(st.tour){const p=tourCurve.getPointAt(tu),spd=1.1+1.9*G.sstep(2,15,p.y);tu=(tu+dt*spd/TLEN)%1;
+  const q=tourCurve.getPointAt(tu);lookCurve.getPointAt(tu,tl);const gy=Math.max(G.Hg(q.x,q.z),G.WL);
+  tourIn=Math.min(1,tourIn+dt*.25);const k=tourIn<1?dt*1.2*tourIn:dt*2;           // ease in from wherever the camera was
+  st.x+=(q.x-st.x)*Math.min(1,k*2.5);st.z+=(q.z-st.z)*Math.min(1,k*2.5);st.y+=(Math.max(q.y,gy+1.0)-st.y)*Math.min(1,k*2.5);
+  const dx=tl.x-st.x,dy=tl.y-st.y,dz=tl.z-st.z,ty=Math.atan2(-dx,-dz),tp=Math.atan2(dy,Math.hypot(dx,dz));
+  let d=ty-st.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));st.yaw+=d*Math.min(1,dt*1.1);st.pitch+=(tp-st.pitch)*Math.min(1,dt*1.1);st.vx=st.vy=st.vz=0;}
  else{const boost=keys.ShiftLeft||keys.ShiftRight?2.6:1,sp=7*boost;
   let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy.y,r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,u=(keys.Space||keys.KeyE?1:0)-(keys.KeyC||keys.KeyQ?1:0);
   const cp=Math.cos(st.pitch);fwd.set(-Math.sin(st.yaw)*cp,Math.sin(st.pitch),-Math.cos(st.yaw)*cp);right.set(Math.cos(st.yaw),0,-Math.sin(st.yaw));
