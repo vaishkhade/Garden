@@ -59,12 +59,12 @@ G.isCliff=(x,z)=>{const e=.5,hx=G.Hg(x+e,z)-G.Hg(x-e,z),hz=G.Hg(x,z+e)-G.Hg(x,z-
 
 // ---------- renderer / scene / camera
 G.renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-G.renderer.setPixelRatio(Math.min(devicePixelRatio,G.MOBILE?1.5:2));
+G.PR_MAX=Math.min(devicePixelRatio,G.MOBILE?1:1.25);G.renderer.setPixelRatio(G.PR_MAX);
 G.renderer.setSize(innerWidth,innerHeight);
 G.renderer.outputEncoding=THREE.sRGBEncoding;
 G.renderer.toneMapping=THREE.ACESFilmicToneMapping;G.renderer.toneMappingExposure=.8;
 G.renderer.physicallyCorrectLights=false;
-G.renderer.shadowMap.enabled=true;G.renderer.shadowMap.type=THREE.PCFSoftShadowMap;G.renderer.shadowMap.autoUpdate=false;
+G.renderer.shadowMap.enabled=true;G.renderer.shadowMap.type=THREE.PCFShadowMap;G.renderer.shadowMap.autoUpdate=false;
 document.getElementById('app').appendChild(G.renderer.domElement);
 G.scene=new THREE.Scene();
 G.FOG_DAY=new THREE.Color(0xc9d8de);G.FOG_NIGHT=new THREE.Color(0x0b1222);
@@ -190,11 +190,14 @@ G.carpet=(()=>{const c=document.createElement('canvas');c.width=c.height=1024;co
 
 // ---------- pond (planar reflections)
 (()=>{const wn=G.tex('waternormals.jpg',false,true);
- const w=new THREE.Water(new THREE.CircleGeometry(G.POND.r+5.6,96),{textureWidth:G.MOBILE?512:1024,textureHeight:G.MOBILE?512:1024,waterNormals:wn,
+ const w=new THREE.Water(new THREE.CircleGeometry(G.POND.r+5.6,96),{textureWidth:G.MOBILE?256:512,textureHeight:G.MOBILE?256:512,waterNormals:wn,
   sunDirection:G.sunDir.clone(),sunColor:0xfff0dc,waterColor:0x0d2a20,distortionScale:.9,fog:true,alpha:1});
  w.rotation.x=-Math.PI/2;w.position.set(G.POND.x,G.WL,G.POND.z-1.6);w.material.uniforms.size.value=2.2;w.receiveShadow=true;
  G.noReflect=[];const ob=w.onBeforeRender;
- w.onBeforeRender=function(r,s,c){const hid=[];for(const o of G.noReflect)if(o.visible){o.visible=false;hid.push(o);}ob.call(this,r,s,c);for(const o of hid)o.visible=true;};
+ let rf=0;const PC=new THREE.Vector3(G.POND.x,0,G.POND.z);
+ w.onBeforeRender=function(r,s,c){if((rf++)%2)return;const hid=[];for(const o of G.noReflect)if(o.visible){o.visible=false;hid.push(o);}
+  for(const ch of G.chunks)if(ch.vis&&!ch.keepRefl&&Math.hypot(ch.c.x-PC.x,ch.c.z-PC.z)>ch.r+15)for(const o of ch.ms)if(o.visible){o.visible=false;hid.push(o);}
+  ob.call(this,r,s,c);for(const o of hid)o.visible=true;};
  G.scene.add(w);G.water=w;})();
 
 // ---------- waterfall: a thick, rippling 3D column of water + falling droplets + splash + feeding stream

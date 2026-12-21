@@ -45,8 +45,8 @@ function updatePetals(dt,t){for(let i=0;i<NP;i++){const p=PS[i],w=windAt(p.x,p.z
  const rt=gl2?new THREE.WebGLMultisampleRenderTarget(w*pr,h*pr,{format:THREE.RGBAFormat,encoding:THREE.sRGBEncoding}):new THREE.WebGLRenderTarget(w*pr,h*pr,{format:THREE.RGBAFormat,encoding:THREE.sRGBEncoding});
  if(gl2)rt.samples=4;
  const comp=new THREE.EffectComposer(renderer,rt);comp.setPixelRatio(pr);comp.setSize(w,h);
- comp.addPass(new THREE.RenderPass(scene,camera));const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(w,h),.5,.4,.72);comp.addPass(bloom);
- addEventListener('resize',()=>{comp.setSize(innerWidth,innerHeight);bloom.setSize(innerWidth,innerHeight);});
+ comp.addPass(new THREE.RenderPass(scene,camera));const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(w/2,h/2),.5,.4,.72);comp.addPass(bloom);
+ addEventListener('resize',()=>{comp.setSize(innerWidth,innerHeight);bloom.setSize(innerWidth/2,innerHeight/2);});
  G.bloom=bloom;G.composer=comp;})();
 // ---------- night sparkles: glitter + bokeh drifting through the garden
 (()=>{const mk=(n,big)=>{const pos=new Float32Array(n*3),sd=new Float32Array(n*4),cl=new Float32Array(n*3),pal=[[1,1,1],[1,.75,.9],[.7,.9,1],[1,.9,.6],[.85,.75,1]];
@@ -70,7 +70,7 @@ function updateMist(t){G.mist.material.opacity=.13*(1-.75*U.uNight.value);for(le
  mp.setXYZ(i,(s-.5)*5+Math.sin(t+i)*.6,G.WL+u*5,G.FALL.land+Math.cos(i*3.1)*1.6);}mp.needsUpdate=true;}
 // ---------- camera state
 const st={x:0,y:1.75,z:47,yaw:0,pitch:-.06,vx:0,vy:0,vz:0,tour:false,fly:null};
-const keys={},joy={x:0,y:0};let dragging=false,lx=0,ly=0,moved=0,dtime=0;
+const keys={},joy={x:0,y:0};let lastHover=0,dragging=false,lx=0,ly=0,moved=0,dtime=0;
 const stopAuto=()=>{if(st.tour){st.tour=false;$('tour').classList.remove('on');}st.fly=null;};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=true;
  if(/^(Key[WASDQEC]|Arrow|Space)/.test(e.code)){stopAuto();hideHint();if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();}
@@ -81,7 +81,7 @@ cv.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;mo
 cv.addEventListener('pointermove',e=>{
  if(dragging){const dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
   if(moved>6){stopAuto();hideHint();st.yaw-=dx*.0035;st.pitch=G.clamp(st.pitch-dy*.0035,-1.5,1.5);cv.style.cursor='grabbing';}}
- else if(e.pointerType==='mouse')hover(e.clientX,e.clientY);});
+ else if(e.pointerType==='mouse'){const now=performance.now();if(now-lastHover>70){lastHover=now;hover(e.clientX,e.clientY);}}});
 cv.addEventListener('pointerup',e=>{dragging=false;cv.style.cursor=G.hovered?'pointer':'grab';
  if(moved<7&&performance.now()-dtime<600){const f=pick(e.clientX,e.clientY);if(f)select(f);else if(e.pointerType==='mouse'||true){if(!f)closeCard();}}});
 cv.addEventListener('wheel',e=>{e.preventDefault();stopAuto();const d=camera.getWorldDirection(new THREE.Vector3());
@@ -154,7 +154,12 @@ function updateAudio(t){if(!ac||$('snd').dataset.on!=='1')return;const d=Math.hy
  wg.gain.setTargetAtTime(G.clamp(1-d/60,0,1)*.55,ac.currentTime,.2);bg.gain.setTargetAtTime(.025*U.uWind.value*(.6+.4*Math.sin(t*.4)),ac.currentTime,.3);}
 // ---------- loop
 const clock=new THREE.Clock(),fwd=new THREE.Vector3(),right=new THREE.Vector3();
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05),t=U.uTime.value+dt;U.uTime.value=t;G.updateNight(dt);
+// adaptive resolution: keep the frame rate smooth by trading pixels for speed
+let fpsT=0,fpsN=0,curPR=G.PR_MAX;
+function adapt(dt){fpsT+=dt;fpsN++;if(fpsT<1.2)return;const fps=fpsN/fpsT;fpsT=0;fpsN=0;let n=curPR;
+ if(fps<42)n=Math.max(.5,curPR-(fps<28?.2:.1));else if(fps>56&&curPR<G.PR_MAX)n=Math.min(G.PR_MAX,curPR+.05);
+ if(Math.abs(n-curPR)>.01){curPR=n;renderer.setPixelRatio(n);if(G.composer)G.composer.setPixelRatio(n),G.composer.setSize(innerWidth,innerHeight);}}
+function frame(){requestAnimationFrame(frame);const rdt=clock.getDelta();adapt(rdt);const dt=Math.min(rdt,.05),t=U.uTime.value+dt;U.uTime.value=t;G.updateNight(dt);
  if(st.fly){const f=st.fly;f.t+=dt/f.dur;const k=Math.min(f.t,1),e=k*k*(3-2*k);
   st.x=f.fx+(f.tx-f.fx)*e;st.y=f.fy+(f.ty-f.fy)*e;st.z=f.fz+(f.tz-f.fz)*e;
   let dy=f.tyaw-f.fyaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));st.yaw=f.fyaw+dy*e;st.pitch=f.fp+(f.tp-f.fp)*e;if(k>=1)st.fly=null;}

@@ -1,6 +1,6 @@
 // POPULATE: a medium, fully planted garden — colour-swath beds, tulip field, shore planting, trees, rocks, lawn
 (()=>{
-const R=G.rnd,lib=FLOWER_LIBRARY,PI=Math.PI,H=G.Hg,LOD=G.MOBILE?10:13,CELL=10;
+const R=G.rnd,lib=FLOWER_LIBRARY,PI=Math.PI,H=G.Hg,LOD=G.MOBILE?8:10,FAR=G.MOBILE?20:26,CELL=14;
 const D=G.MOBILE?.55:1;G.DENS=D;
 const idx=id=>lib.findIndex(f=>f.id===id);
 const place=lib.map(()=>[]);G.modelPlace={};
@@ -67,15 +67,15 @@ CP.t.needsUpdate=true;
 G.flowers=[];G.heads=[];G.counts={};
 lib.forEach((f,si)=>{const pl=place[si];G.counts[f.id]=pl.length;if(f.shape==='model'){G.modelPlace[si]=pl;return;}if(!pl.length||f.tree)return;
  const map=G.petalAtlas(G.kindOf(f),f.id==='lily'||f.id==='foxglove');
- const gh=G.buildFlower(f,false),gl=G.buildFlower(f,true),n=pl.length,sway=new Float32Array(n),glow=new Float32Array(n).fill(f.glowy?.6:0);
+ const gh=G.buildFlower(f,false),gl=G.buildFlower(f,true),gx=G.buildFlower(f,2),n=pl.length,sway=new Float32Array(n),glow=new Float32Array(n).fill(f.glowy?.6:0);
  const gmap=G.glowAtlas(G.kindOf(f),f.id==='lily'||f.id==='foxglove'),ngk=f.glowy?1.5:1;
  const mh=G.plantMat({mode:0,part:true,glow:true,map,glowMap:gmap,ngk,rough:.5,trans:f.glowy?.4:.85,rim:f.glowy?.4:.14});
  const ml=G.plantMat({mode:0,part:true,glow:true,map,glowMap:gmap,ngk,rough:.55,trans:.6,rim:f.glowy?.4:.14});
- const hi=new THREE.InstancedMesh(gh,mh,n),lo=new THREE.InstancedMesh(gl,ml,n),bs=gh.boundingSphere;
+ const hi=new THREE.InstancedMesh(gh,mh,n),lo=new THREE.InstancedMesh(gl,ml,n),xl=new THREE.InstancedMesh(gx,ml,n),bs=gh.boundingSphere;xl.receiveShadow=true;xl.userData.noReflect=true;
  hi.castShadow=f.size*HS(f)>.07;hi.receiveShadow=true;lo.receiveShadow=true;lo.userData.noReflect=true;hi.customDepthMaterial=G.depthMat(map);
  pl.forEach((p,i)=>{const gy=p.y!==undefined?p.y:H(p.x,p.z),stemH=p.water?0:FH(f)*p.s*(.85+R()*.3),y=gy+stemH;
-  E.set((R()-.5)*.3,R()*PI*2,(R()-.5)*.3);Q.setFromEuler(E);const hs=p.s*HS(f);M.compose(P.set(p.x,y,p.z),Q,Sc.set(hs,hs,hs));hi.setMatrixAt(i,M);lo.setMatrixAt(i,M);
-  const c=G.lin(f.colors[p.ci%f.colors.length]).multiplyScalar(.9+R()*.18);hi.setColorAt(i,c);lo.setColorAt(i,c);
+  E.set((R()-.5)*.3,R()*PI*2,(R()-.5)*.3);Q.setFromEuler(E);const hs=p.s*HS(f);M.compose(P.set(p.x,y,p.z),Q,Sc.set(hs,hs,hs));hi.setMatrixAt(i,M);lo.setMatrixAt(i,M);xl.setMatrixAt(i,M);
+  const c=G.lin(f.colors[p.ci%f.colors.length]).multiplyScalar(.9+R()*.18);hi.setColorAt(i,c);lo.setColorAt(i,c);xl.setColorAt(i,c);
   sway[i]=p.water?0:stemH;
   G.flowers.push({sp:si,i,x:p.x+bs.center.x*hs,y:y+bs.center.y*hs,z:p.z+bs.center.z*hs,r:Math.max(bs.radius*hs,.1)+.05,hx:p.x,hz:p.z,sw:sway[i],col:new THREE.Color(f.colors[p.ci%f.colors.length]),base:f.glowy?.6:0,g:f.glowy?.6:0,_m:si});
   if(!p.water){const sr=.0035+f.size*.018+(f.id==='tulip'||f.id==='sunflower'?.004:0);stems.push([p.x,gy,p.z,stemH,sr,f.id]);
@@ -83,9 +83,9 @@ lib.forEach((f,si)=>{const pl=place[si];G.counts[f.id]=pl.length;if(f.shape==='m
    const bs=bt===2?(f.id==='tulip'?.36:.42)*p.s:bt===1?Math.max(.25,stemH*.78):Math.max(.16,stemH*.62);
    bushes[bt].push([p.x,gy,p.z,bs,R()*PI*2,f.leaf||(f.id==='lavender'?0x7f9a7a:0)]);
    clumps.push([p.x,gy,p.z,.12+f.h*.25*p.s]);}});
- for(const m of [hi,lo]){m.geometry.setAttribute('aSway',new THREE.InstancedBufferAttribute(sway,1));m.geometry.setAttribute('aGlow',new THREE.InstancedBufferAttribute(glow,1));m.instanceMatrix.needsUpdate=true;}
- const rh=G.chunkify([hi],CELL,LOD,2,0),rl=G.chunkify([lo],CELL,260,2,LOD);
- for(const fl of G.flowers)if(fl._m===si){fl.ms=[rh.groups.get(rh.cellOf[fl.i])[0],rl.groups.get(rl.cellOf[fl.i])[0]];fl.i=rh.idxIn[fl.i];delete fl._m;}});
+ for(const m of [hi,lo,xl]){m.geometry.setAttribute('aSway',new THREE.InstancedBufferAttribute(sway,1));m.geometry.setAttribute('aGlow',new THREE.InstancedBufferAttribute(glow,1));m.instanceMatrix.needsUpdate=true;}
+ const rh=G.chunkify([hi],CELL,LOD,2,0),rl=G.chunkify([lo],CELL,FAR,2,LOD),rx=G.chunkify([xl],CELL,260,2,FAR);
+ for(const fl of G.flowers)if(fl._m===si){fl.ms=[rh.groups.get(rh.cellOf[fl.i])[0],rl.groups.get(rl.cellOf[fl.i])[0],rx.groups.get(rx.cellOf[fl.i])[0]];fl.i=rh.idxIn[fl.i];delete fl._m;}});
 
 // ---------- stems (hi: tapered, curved; lo: 3-sided)
 const stemGeo=(rad,seg)=>{const g=new THREE.CylinderGeometry(.7,1,1,rad,seg,true);g.translate(0,.5,0);const p=g.attributes.position;
@@ -149,7 +149,7 @@ bushes.forEach((list,t)=>{if(!list.length)return;const n=list.length,sw=new Floa
  const n=pts.length,sw=new Float32Array(n),m=new THREE.InstancedMesh(g,G.plantMat({mode:1,rough:.85,trans:.28,env:.45}),n);m.receiveShadow=true;m.userData.noReflect=true;
  pts.forEach((p,i)=>{const h=(.16+R()*.2)*(p[2]?1:1.25);E.set(0,R()*PI*2,0);Q.setFromEuler(E);M.compose(P.set(p[0],H(p[0],p[1])-.02,p[1]),Q,Sc.set(1+R()*.8,h,1+R()*.8));m.setMatrixAt(i,M);
   const dry=R()<.05;m.setColorAt(i,dry?srgb(.5,.5,.28):srgb(.2+R()*.1,.36+R()*.14,.07+R()*.06));sw[i]=h*1.5;});
- g.setAttribute('aSway',new THREE.InstancedBufferAttribute(sw,1));G.chunkify([m],CELL,G.MOBILE?18:26,.6,0);
+ g.setAttribute('aSway',new THREE.InstancedBufferAttribute(sw,1));G.chunkify([m],CELL,G.MOBILE?14:20,.6,0);
  // reeds at the shore (tall, dark)
  if(reeds.length){const rm=new THREE.InstancedMesh(g,G.plantMat({mode:1,rough:.5,trans:.9}),reeds.length),rs=new Float32Array(reeds.length);rm.castShadow=true;rm.receiveShadow=true;
   reeds.forEach((p,i)=>{const h=.7+R()*.8;E.set(0,R()*PI*2,0);Q.setFromEuler(E);M.compose(P.set(p[0],Math.max(H(p[0],p[1]),G.WL)-.05,p[1]),Q,Sc.set(1.3,h,1.3));rm.setMatrixAt(i,M);rm.setColorAt(i,srgb(.2+R()*.1,.36+R()*.1,.12));rs[i]=h;});
@@ -181,7 +181,7 @@ const rockGeo=(seed,det)=>{const g=new THREE.IcosahedronGeometry(1,det),p=g.attr
  const vs=[rockGeo(1.3,4),rockGeo(7.7,4),rockGeo(4.1,3)];
  vs.forEach((g,vi)=>{const L=list.filter((_,i)=>i%3===vi),m=new THREE.InstancedMesh(g,G.rockMat,L.length);m.castShadow=true;m.receiveShadow=true;
   L.forEach(([x,z,s,dk],i)=>{dk=dk||1;E.set((R()-.5)*.4,R()*PI*2,(R()-.5)*.4);Q.setFromEuler(E);M.compose(P.set(x,H(x,z)+s*.12,z),Q,Sc.set(s*(1+R()*.5),s*(.7+R()*.5),s*(1+R()*.4)));m.setMatrixAt(i,M);
-   m.setColorAt(i,col.setRGB((.95+R()*.1)*dk,(.95+R()*.08)*dk,(.92+R()*.08)*dk));});G.chunkify([m],20,200,3,0);});
+   m.setColorAt(i,col.setRGB((.95+R()*.1)*dk,(.95+R()*.08)*dk,(.92+R()*.08)*dk));});{const n0=G.chunks.length;G.chunkify([m],20,200,3,0);for(let i=n0;i<G.chunks.length;i++)G.chunks[i].keepRefl=true;}});
  // pebbles edging the paths
  const peb=[];for(const Pth of G.PATHS)for(let i=0;i<Pth.length-1;i++){const[a,b]=Pth[i],[c,d]=Pth[i+1],L=Math.hypot(c-a,d-b),nx=-(d-b)/L,nz=(c-a)/L;
   for(let t=0;t<L;t+=.22)for(const sd of[-1,1]){if(R()<.35)continue;const x=a+(c-a)*t/L+nx*sd*(G.PATHW+(R()-.5)*.2),z=b+(d-b)*t/L+nz*sd*(G.PATHW+(R()-.5)*.2);if(G.inPond(x,z,.3))continue;peb.push([x,z,.04+R()*.06]);}}

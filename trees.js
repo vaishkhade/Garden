@@ -94,5 +94,5 @@ G.plantTrees=function(tpl,o,list,opts){if(!list.length)return null;const n=list.
     q.setFromUnitVectors(up,v);L.compose(pp,q,Sc.set(.8+r()*.5,.8+r()*.5,.8+r()*.5));L.premultiply(M);bm3.setMatrixAt(k,L);bm3.setColorAt(k,pal[Math.floor(r()*pal.length)]);
     const yy=Math.max(0,pp.y/tpl.top);sw3[k]=(opts.sway||.35)*yy*yy;k++;}});
   geo.setAttribute('aSway',new THREE.InstancedBufferAttribute(sw3,1));bm3.receiveShadow=true;bm3.userData.noReflect=true;G.chunkify([bm3],opts.cell||40,60,tpl.top,0);}
- return G.chunkify([bark,leaf],opts.cell||40,opts.maxD||400,tpl.top*1.2);};
+ const n0=G.chunks.length,res=G.chunkify([bark,leaf],opts.cell||40,opts.maxD||400,tpl.top*1.2);for(let i=n0;i<G.chunks.length;i++)G.chunks[i].keepRefl=true;return res;};
 })();

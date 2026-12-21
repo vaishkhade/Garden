@@ -1,6 +1,6 @@
 // MODELS: the supplied realistic glTF plants, instanced with wind sway, translucency, glow, shadows and far LOD stand-ins
 (()=>{
-const lib=FLOWER_LIBRARY,R=G.rnd,PI=Math.PI,H=G.Hg,LOD=G.MOBILE?10:13;
+const lib=FLOWER_LIBRARY,R=G.rnd,PI=Math.PI,H=G.Hg,LOD=G.MOBILE?8:10;
 G.gltfMat=(src,MH,cut)=>{const m=src.clone();const nm=src.name||'';let kind=/lea?f/i.test(nm)?(cut?1:2):/stem|bark|trunk/i.test(nm)?3:0;
  const own=!!src.map;if(own)kind=0;
  if(kind){m.map=kind===1?G.leafTex:kind===2?G.leafTexFull:G.whiteTex;}
@@ -48,13 +48,13 @@ async function variant(key,targetH,f){const g=await parse(MODELS[key]),parts=[];
  parts.forEach(p=>{p.geo.translate(-c.x,-b.min.y,-c.z);p.geo.scale(k,k,k);});
  let sx=0,sz2=0,n=0;const top=targetH*.8;parts.forEach(p=>{const a=p.geo.attributes.position;for(let i=0;i<a.count;i++)if(a.getY(i)>top){sx+=a.getX(i);sz2+=a.getZ(i);n++;}});
  // untextured flower cards (e.g. oleander, tabebuia) -> find each card and swap it for a real 3D blossom later
- const blooms=[];for(let k=parts.length-1;k>=0;k--){const pt=parts[k];if(!/flower/i.test(pt.mat.name||'')||pt.mat.map)continue;
+ const blooms=[];for(let k=parts.length-1;k>=0;k--){const pt=parts[k];if(!/^(tabebuia|oleander)$/.test(f.id)||!/flower/i.test(pt.mat.name||'')||pt.mat.map)continue;
   const g=pt.geo,P=g.attributes.position,I=g.index?g.index.array:[...Array(P.count).keys()],key=i=>Math.round(P.getX(i)*1e4)+','+Math.round(P.getY(i)*1e4)+','+Math.round(P.getZ(i)*1e4);
-  const par=new Int32Array(P.count).map((_,i)=>i),f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;},u=(a,b)=>{a=f(a);b=f(b);if(a!==b)par[a]=b;};
+  const par=new Int32Array(P.count).map((_,i)=>i),fd=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;},u=(a,b)=>{a=fd(a);b=fd(b);if(a!==b)par[a]=b;};
   const seen=new Map();for(let i=0;i<P.count;i++){const kk=key(i);if(seen.has(kk))u(i,seen.get(kk));else seen.set(kk,i);}
   for(let t=0;t<I.length;t+=3){u(I[t],I[t+1]);u(I[t],I[t+2]);}
   const comp=new Map(),va=new THREE.Vector3(),vb=new THREE.Vector3(),vc=new THREE.Vector3();
-  for(let t=0;t<I.length;t+=3){const r=f(I[t]);let c=comp.get(r);if(!c){c={p:new THREE.Vector3(),n:new THREE.Vector3(),k:0,pts:[]};comp.set(r,c);}
+  for(let t=0;t<I.length;t+=3){const r=fd(I[t]);let c=comp.get(r);if(!c){c={p:new THREE.Vector3(),n:new THREE.Vector3(),k:0,pts:[]};comp.set(r,c);}
    va.fromBufferAttribute(P,I[t]);vb.fromBufferAttribute(P,I[t+1]);vc.fromBufferAttribute(P,I[t+2]);c.p.add(va).add(vb).add(vc);c.k+=3;c.pts.push(va.clone(),vb.clone(),vc.clone());
    vb.sub(va);vc.sub(va);c.n.add(vb.cross(vc));}
   for(const c of comp.values()){c.p.divideScalar(c.k);let r=0;for(const q of c.pts)r=Math.max(r,q.distanceTo(c.p));if(c.n.lengthSq()<1e-12)c.n.set(0,1,0);c.n.normalize();if(c.n.y<-.3)c.n.negate();
@@ -89,12 +89,12 @@ const STAND={bluedaisy:{shape:'daisy',petals:14,k:1.26},coreopsis:{shape:'daisy'
     sway[i]=v.H*s*(f.swayK||1);
     const rec={sp:+si,i,x:p.x+hx*s,y:gy+v.head.y*s,z:p.z+hz*s,r:Math.max(v.rad*s,.22),hx:p.x,hz:p.z,sw:sway[i],col:new THREE.Color(f.colors[0])};G.flowers.push(rec);mine.push(rec);});
    meshes.forEach(m=>{m.instanceMatrix.needsUpdate=true;});
-   if(v.blooms.length){const B=v.blooms,shape=f.id==='tabebuia'?'trumpet':'star',bf=Object.assign({},f,{shape,petals:5,size:1,id:f.id==='tabebuia'?'tabebuia':'oleander'}),geo=G.buildFlower(bf,true),k0=G.kindOf(bf);
+   if(v.blooms.length){const MAXB=G.MOBILE?120:260,keep=Math.min(1,MAXB/v.blooms.length),B=v.blooms.filter(()=>R()<keep),grow=Math.min(1.6,Math.sqrt(1/keep)*.9+.1),shape=f.id==='tabebuia'?'trumpet':'star',bf=Object.assign({},f,{shape,petals:5,size:1,id:f.id==='tabebuia'?'tabebuia':'oleander'}),geo=G.buildFlower(bf,true),k0=G.kindOf(bf);
     const N=n*B.length,bm=new THREE.InstancedMesh(geo,G.plantMat({mode:0,part:true,map:G.petalAtlas(k0),glowMap:G.glowAtlas(k0),ng:true,rough:.5,trans:.9}),N),sw=new Float32Array(N),L=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),W=new THREE.Matrix4();
     let j=0;for(let i=0;i<n;i++){meshes[0].getMatrixAt(i,W);const s=new THREE.Vector3().setFromMatrixScale(W).x;
-     for(const b of B){q.setFromUnitVectors(up,b.n);const sc=b.r/1.35*1.15;L.compose(b.p,q,new THREE.Vector3(sc,sc,sc)).premultiply(W);bm.setMatrixAt(j,L);
+     for(const b of B){q.setFromUnitVectors(up,b.n);const sc=b.r/1.35*1.15*grow;L.compose(b.p,q,new THREE.Vector3(sc,sc,sc)).premultiply(W);bm.setMatrixAt(j,L);
       bm.setColorAt(j,b.col.clone().multiplyScalar(1.05+R()*.15));const yy=Math.max(0,b.p.y/v.H);sw[j]=v.H*s*(f.swayK||1)*yy*yy;j++;}}
-    geo.setAttribute('aSway',new THREE.InstancedBufferAttribute(sw,1));bm.receiveShadow=true;bm.castShadow=false;G.chunkify([bm],40,140,f.h*1.2,0);console.log('blooms',f.id,B.length,N);}
+    geo.setAttribute('aSway',new THREE.InstancedBufferAttribute(sw,1));bm.receiveShadow=true;bm.castShadow=false;G.chunkify([bm],40,90,f.h*1.2,0);}
    const r=G.chunkify(meshes,f.big?40:10,f.big?400:(loH?LOD:60),f.h*1.2,0);
    let r2=null;if(loH)r2=G.chunkify([loC,loH],10,260,f.h*1.2,LOD);
    for(const q of mine){const ms=r.groups.get(r.cellOf[q.i]).slice();if(r2)ms.push(...r2.groups.get(r2.cellOf[q.i]));q.ms=ms;q.i=r.idxIn[q.i];}});
