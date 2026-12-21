@@ -285,10 +285,10 @@ G.plantMat=function(o){
     #ifdef GMAP
     ge=texture2D(uGlowMap,vUv).r;
     #endif
-    vec3 hot=diffuseColor.rgb*1.5+vec3(.03);
-    totalEmissiveRadiance+=diffuseColor.rgb*sN*.12;
-    totalEmissiveRadiance+=hot*ge*ge*sN*1.05;
-    totalEmissiveRadiance+=hot*rim*(RIMD+sN*.35);
+    vec3 hc=diffuseColor.rgb/max(max(diffuseColor.r,diffuseColor.g),max(diffuseColor.b,.001));vec3 hot=hc*hc*.85;
+    totalEmissiveRadiance+=diffuseColor.rgb*sN*.06;
+    totalEmissiveRadiance+=hot*ge*ge*sN*.5;
+    totalEmissiveRadiance+=hot*rim*(RIMD*.6+sN*.16);
    #endif
    }`);};
  m.customProgramCacheKey=()=>JSON.stringify(m.defines);

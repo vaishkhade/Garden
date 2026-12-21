@@ -45,7 +45,7 @@ function updatePetals(dt,t){for(let i=0;i<NP;i++){const p=PS[i],w=windAt(p.x,p.z
  const rt=gl2?new THREE.WebGLMultisampleRenderTarget(w*pr,h*pr,{format:THREE.RGBAFormat,encoding:THREE.sRGBEncoding}):new THREE.WebGLRenderTarget(w*pr,h*pr,{format:THREE.RGBAFormat,encoding:THREE.sRGBEncoding});
  if(gl2)rt.samples=4;
  const comp=new THREE.EffectComposer(renderer,rt);comp.setPixelRatio(pr);comp.setSize(w,h);
- comp.addPass(new THREE.RenderPass(scene,camera));const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(w,h),.8,.45,.6);comp.addPass(bloom);
+ comp.addPass(new THREE.RenderPass(scene,camera));const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(w,h),.5,.4,.72);comp.addPass(bloom);
  addEventListener('resize',()=>{comp.setSize(innerWidth,innerHeight);bloom.setSize(innerWidth,innerHeight);});
  G.bloom=bloom;G.composer=comp;})();
 // ---------- night sparkles: glitter + bokeh drifting through the garden
@@ -168,7 +168,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
  G.updateCulling(camera);updatePetals(dt,t);updateMist(t);updateGlow(dt);updateAudio(t);
  if(G.hovered&&!dragging&&(Math.abs(st.vx)+Math.abs(st.vz)>.3||st.tour))G.hovered=null,tip.style.display='none';
  if(G._shadowPending>0){G._shadowPending--;G.updateCulling(camera,true);renderer.shadowMap.needsUpdate=true;}
- if(U.uNight.value>.02&&G.composer){G.bloom.strength=.8*U.uNight.value;G.composer.render();}else renderer.render(scene,camera);}
+ if(U.uNight.value>.02&&G.composer){G.bloom.strength=.5*U.uNight.value;G.composer.render();}else renderer.render(scene,camera);}
 G.refreshShadows();frame();setTimeout(()=>$('load').classList.add('gone'),300);
 // free-look with arrow keys left/right
 setInterval(()=>{if(keys.KeyJ||keys.KeyL){st.yaw+=(keys.KeyJ?1:-1)*.03;}},16);
